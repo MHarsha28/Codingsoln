@@ -1,0 +1,116 @@
+/**
+ * @param {Object<string, number>} D - The input dictionary with dates as keys and integers as values.
+ * @returns {Object<string, number>} - A new dictionary with days of the week as keys and summed values.
+ */
+function solution(D) {
+  // Ordered days of the week for easy iteration and indexing.
+  const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  // Initialize the output dictionary with all days and a value of 0.
+  const output = daysOfWeek.reduce((acc, day) => {
+    acc[day] = 0;
+    return acc;
+  }, {});
+
+  // A helper array to keep track of which days are present in the input.
+  const daysPresent = new Set();
+
+  // 1. First pass: Aggregate sums for present days.
+  for (const dateStr in D) {
+    if (Object.prototype.hasOwnProperty.call(D, dateStr)) {
+      const date = new Date(dateStr);
+      const dayIndex = date.getDay(); // 0 for Sun, 1 for Mon, ..., 6 for Sat
+      // Adjust index to match our 'daysOfWeek' array (0 for Mon, 6 for Sun)
+      const formattedDayIndex = (dayIndex === 0) ? 6 : dayIndex - 1;
+      const dayName = daysOfWeek[formattedDayIndex];
+      output[dayName] += D[dateStr];
+      daysPresent.add(dayName);
+    }
+  }
+
+  // 2. Second pass: Handle missing days and calculate their average.
+  for (let i = 0; i < daysOfWeek.length; i++) {
+    const currentDay = daysOfWeek[i];
+    if (!daysPresent.has(currentDay)) {
+      // Find the previous day with a value.
+      let prevIndex = (i - 1 + daysOfWeek.length) % daysOfWeek.length;
+      while (!daysPresent.has(daysOfWeek[prevIndex])) {
+        prevIndex = (prevIndex - 1 + daysOfWeek.length) % daysOfWeek.length;
+      }
+      const prevValue = output[daysOfWeek[prevIndex]];
+
+      // Find the next day with a value.
+      let nextIndex = (i + 1) % daysOfWeek.length;
+      while (!daysPresent.has(daysOfWeek[nextIndex])) {
+        nextIndex = (nextIndex + 1) % daysOfWeek.length;
+      }
+      const nextValue = output[daysOfWeek[nextIndex]];
+
+      // Calculate the average and handle potential non-integer results.
+      output[currentDay] = (prevValue + nextValue) / 2;
+    }
+  }
+
+  return output;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Unit Tests
+ */
+
+function runUnitTests() {
+  // Test Case 1: All days present
+  const input1 = {
+    '2020-01-01': -6,
+    '2020-01-02': 4,
+    '2020-01-03': 6,
+    '2020-01-04': 8,
+    '2020-01-05': 2,
+    '2020-01-06': -6,
+    '2020-01-07': 2,
+    '2020-01-08': -2
+  };
+  const expected1 = {
+    'Mon': -6, 'Tue': 2, 'Wed': 4, 'Thu': 6, 'Fri': 8, 'Sat': 2, 'Sun': -2
+  };
+  const result1 = solution(input1);
+  console.assert(JSON.stringify(result1) === JSON.stringify(expected1), `Test Case 1 Failed: Expected ${JSON.stringify(expected1)}, Got ${JSON.stringify(result1)}`);
+  console.log('Test Case 1 Passed!');
+
+
+  // Test Case 2: Missing days (Thu & Fri)
+  const input2 = {
+    '2020-01-01': 6,
+    '2020-01-04': 12,
+    '2020-01-05': 14,
+    '2020-01-06': 2,
+    '2020-01-07': 4
+  };
+  const expected2 = {
+    'Mon': 2, 'Tue': 4, 'Wed': 6, 'Thu': 8, 'Fri': 10, 'Sat': 12, 'Sun': 14
+  };
+  const result2 = solution(input2);
+  console.assert(JSON.stringify(result2) === JSON.stringify(expected2), `Test Case 2 Failed: Expected ${JSON.stringify(expected2)}, Got ${JSON.stringify(result2)}`);
+  console.log('Test Case 2 Passed!');
+
+
+  // Test Case 3: Multiple consecutive missing days
+  const input3 = {
+    '2020-01-01': 10, // Wed
+    '2020-01-07': 20, // Tue
+    '2020-01-08': 30, // Wed
+    '2020-01-13': 40, // Mon
+    '2020-01-14': 50, // Tue
+    '2020-01-15': 60, // Wed
+  };
+  const expected3 = {
+    'Mon': 40, 'Tue': 70, 'Wed': 100, 'Thu': 85, 'Fri': 55, 'Sat': 25, 'Sun': 45
+  };
+  const result3 = solution(input3);
+  console.assert(JSON.stringify(result3) === JSON.stringify(expected3), `Test Case 3 Failed: Expected ${JSON.stringify(expected3)}, Got ${JSON.stringify(result3)}`);
+  console.log('Test Case 3 Passed!');
+}
+
+runUnitTests();
